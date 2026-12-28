@@ -1,54 +1,49 @@
-# Donut Tracker (APK Android)
+# Donut Tracker (APK Android) - DonutSMP
 
-App Android (WebView nativa) para ver en vivo los precios de un item de [donut.auction](https://donut.auction) y recibir notificaciones cuando conviene comprar, vender o poner `/order`.
+APK lista para instalar: **[`DonutTracker-DonutSMP.apk`](./DonutTracker-DonutSMP.apk)**
+
+App Android para ver en vivo los precios de un item de [donut.auction](https://donut.auction) y recibir notificaciones cuando conviene comprar, vender o poner `/order`.
 
 Item preconfigurado:
-- https://donut.auction/item/dcfb3245-d126-43df-b62d-6fb7df8515f5
+- https://donut.auction/item/dcfb3245-d126-43df-b62d-6fb7df8515f5 (Bottle o' Enchanting)
 
-## Qué hace
+## Descargar / instalar (fácil)
 
-- Consulta precios en vivo del item (endpoint `__data.json` de donut.auction) directamente desde la app (sin servidor local).
-- Muestra: precio stack, precio unidad, best order, lowest listing, cambio 24h, volumen, ventas.
-- Señal automática: a qué precio poner `/order`, comprar y vender.
-- Notificaciones locales en Android:
-  - cuando conviene comprar (precio <= tu objetivo)
-  - cuando conviene vender (precio >= tu objetivo)
-  - cuando cambia la best order (para ajustar tu `/order`)
-  - cuando hay cambio fuerte en 24h
-- Revisión en segundo plano cada ~15 min (WorkManager), incluso si la app no está abierta (según permisos/batería de Android).
+1. Descarga este archivo desde GitHub: **`DonutTracker-DonutSMP.apk`**  
+   (en el repo: https://github.com/ignaciobelliazziaguilar166-bot/donut-tracker-apk/blob/main/DonutTracker-DonutSMP.apk -> botón "Download raw file")
+2. Pásalo a tu celular Android e instálalo.
+3. Si Android lo pide, permite **Instalar apps desconocidas**.
+4. Abre la app y pulsa **🔔 Notificar** para dar permiso de notificaciones.
+5. Ajusta tus alertas y pulsa **Guardar alertas**.
 
-## Cómo obtener el APK (GitHub Actions)
+## Función de la app (qué hace)
 
-El repo ya incluye el archivo `build-apk-workflow.yml` (workflow de compilación), pero hay que colocarlo en la ruta de Actions (el token usado para subir el código no tenía permiso `workflow`).
+- **Muestra finanzas en vivo del item** (se actualiza cada X segundos, configurable):
+  - Precio por unidad y por stack (64)
+  - Mejor **order** (compradores) y su precio
+  - Listing más barato (vendedores) y su precio
+  - Cambio 24h, ventas/día, volumen/día, unidades listadas
+- **Te dice qué hacer (señal automática):**
+  - **Poner /order en:** precio sugerido = *best order + tu delta* (para quedar arriba en la cola de compra)
+  - **Comprar si baja de:** precio sugerido para comprar listings baratos con margen
+  - **Vender/listar en:** precio sugerido para vender rápido (ligeramente debajo del lowest listing)
+- **Notificaciones/alertas en tu celular:**
+  - Aviso para **comprar** cuando el precio de lista baja de tu objetivo
+  - Aviso para **vender** cuando el precio sube a tu objetivo
+  - Aviso para **poner/ajustar /order** cuando cambia la best order o llega a tu objetivo
+  - Aviso por **subida/bajada fuerte** (% 24h)
+- **Segundo plano:** revisa precios cada ~15 minutos (WorkManager) y puede avisarte aunque la app esté cerrada (según batería/permisos de Android).
 
-### Opción A (desde la web de GitHub, rápida)
-1. Abre el repo en GitHub.
-2. Ve a **Add file -> Create new file**.
-3. Nombra el archivo exactamente: `.github/workflows/build-apk.yml`
-4. Copia y pega el contenido del archivo `build-apk-workflow.yml` que ya está en el repo.
-5. Guarda (Commit).
-6. Ve a la pestaña **Actions** y espera a que termine "Build Android APK".
-7. Descarga el APK desde **Artifacts** o desde **Releases** (tag `latest`): `donut-tracker-debug.apk`.
+## Cómo se conecta la web a la app (técnico)
 
-### Opción B (compilar localmente)
-Requiere Android SDK + JDK 17 + Gradle.
+- La página donut.auction carga sus datos desde el endpoint público:
+  - `https://donut.auction/item/<ID>/__data.json`
+- La app Android (Kotlin + WebView) hace la petición directa a ese endpoint con `AndroidBridge.fetchItem(id)`.
+- El JavaScript de la app decodifica la respuesta (formato SvelteKit/devalue), calcula el spread y muestra la señal.
+- Para notificaciones usa el canal nativo de Android (`NotificationManager`) y un `WorkManager` para chequeos en segundo plano.
 
-```bash
-gradle assembleDebug
-```
+## Nota importante
 
-APK generado en: `app/build/outputs/apk/debug/app-debug.apk`
-
-## Instalar en el celular
-
-1. Pasa el `donut-tracker-debug.apk` a tu Android e instálalo.
-2. Si Android lo pide, permite **Instalar apps desconocidas**.
-3. Abre la app y pulsa **🔔 Notificar** para dar permiso de notificaciones.
-4. Ajusta tus alertas (comprar / vender / /order) y pulsa **Guardar alertas**.
-
-## Notas importantes
-
-- Los datos vienen de donut.auction.
-- Las recomendaciones son una guía automática basada en spread actual, no garantía.
-- Android puede limitar trabajos en segundo plano según batería/ahorro de energía (recomendado: quitar restricción de batería para la app).
-- Para que las alertas en segundo plano funcionen, deja las notificaciones permitidas y la app instalada.
+- Los datos vienen de donut.auction (en vivo). Si donut.auction cambia su endpoint/formato, habrá que actualizar la app.
+- Las recomendaciones son una guía automática basada en spread actual, no garantía de ganancia.
+- Para mejor confiabilidad en segundo plano: desactiva restricción de batería para la app.
