@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Descargar Donut Tracker APK</title>
+  <style>
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#e8eefc;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{max-width:720px;width:100%;background:#131c2e;border:1px solid #24324a;border-radius:20px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .badge{display:inline-block;background:#1f2d45;color:#93c5fd;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:14px}
+    h1{margin:0 0 10px;font-size:34px;line-height:1.1}
+    p{color:#b9c8e6;line-height:1.6}
+    .btn{display:inline-block;margin-top:18px;background:linear-gradient(180deg,#f59e0b,#d97706);color:#1a1205;text-decoration:none;font-weight:800;padding:16px 22px;border-radius:12px;font-size:18px}
+    .btn:hover{filter:brightness(1.05)}
+    .meta{margin-top:18px;font-size:14px;color:#93a4c4}
+    code{background:#0b1528;padding:2px 6px;border-radius:6px;color:#dbe7fb}
+    ul{color:#cfe0fb;line-height:1.7}
+    .small{font-size:13px;color:#8ea0c2;margin-top:18px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">APK Android · DonutSMP</div>
+    <h1>🍩 Donut Tracker</h1>
+    <p>App para ver en vivo los precios de <strong>donut.auction</strong> y recibir notificaciones cuando convenga <strong>comprar</strong>, <strong>vender</strong> o poner <strong>/order</strong>.</p>
+    <ul>
+      <li>Precio en vivo (unidad/stack), best order, lowest listing, cambio 24h.</li>
+      <li>Señal automática: a qué precio poner /order, comprar y vender.</li>
+      <li>Notificaciones en tu celular (incluye revisión en segundo plano cada ~15 min).</li>
+      <li><strong>Sin ofuscación</strong> (minify desactivado) y código fuente público en GitHub.</li>
+    </ul>
+
+    <a id="downloadBtn" class="btn" href="./DonutTracker-DonutSMP.apk" download="DonutTracker-DonutSMP.apk">⬇️ Descargar APK (automático)</a>
+
+    <div class="meta">
+      Archivo: <code>DonutTracker-DonutSMP.apk</code><br/>
+      Si no inicia solo, toca el botón.
+    </div>
+
+    <p class="small">Después de instalar: abre la app y pulsa <strong>🔔 Notificar</strong> para activar alertas. Android puede pedir permiso para instalar apps desconocidas.</p>
+  </div>
+
+  <script>
+    // Auto-descarga (como botón directo)
+    window.addEventListener('load', function () {
+      const a = document.getElementById('downloadBtn');
+      // pequeño retraso para que el usuario vea la página
+      setTimeout(() => { a.click(); }, 700);
+    });
+  </script>
+</body>
+</html>
