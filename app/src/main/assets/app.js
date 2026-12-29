@@ -10,11 +10,11 @@
     itemImg: $('itemImg'),
     itemName: $('itemName'),
     itemSub: $('itemSub'),
+    itemMode: $('itemMode'),
     livePill: $('livePill'),
     liveText: $('liveText'),
     stackPrice: $('stackPrice'),
-    stackUnit: $('stackUnit'),
-    unitPrice: $('unitPrice'),
+    unitPriceInline: $('unitPriceInline'),
     change24h: $('change24h'),
     bestOrder: $('bestOrder'),
     ordersCount: $('ordersCount'),
@@ -56,6 +56,11 @@
     btnClearLog: $('btnClearLog'),
     saveMsg: $('saveMsg'),
     toast: $('toast'),
+    copyOrder: $('copyOrder'),
+    copySell: $('copySell'),
+    openWeb: $('openWeb'),
+    modeSingle: $('modeSingle'),
+    modeStack: $('modeStack'),
   };
 
   let config = loadConfig();
@@ -64,6 +69,7 @@
   let countdownTimer = null;
   let nextRefreshAt = null;
   let lastNotified = {};
+  let viewMode = 'stack'; // 'stack' | 'single'
 
   function defaultConfig() {
     return {
@@ -310,15 +316,26 @@
     return true;
   }
 
+  function setViewMode(mode) {
+    viewMode = mode;
+    if (els.modeSingle) els.modeSingle.classList.toggle('chip-active', mode === 'single');
+    if (els.modeStack) els.modeStack.classList.toggle('chip-active', mode === 'stack');
+    if (latest) render(latest);
+  }
+
   function render(data) {
     latest = data;
     const item = data.item;
     const price = data.price;
     const name = item.displayName || item.name || item.itemName || 'Item';
+    const stackSize = price.stackSize || 64;
+
     els.itemName.textContent = name;
-    els.itemSub.textContent = `${item.itemName || ''} · Stack ${price.stackSize || 64} · ID ${String(item.id).slice(0, 8)}…`;
+    els.itemSub.textContent = item.itemName || name;
+    if (els.modeStack) els.modeStack.textContent = `Stack of ${stackSize}`;
     els.itemImg.src = itemImageUrl(item.itemName);
     els.itemImg.onerror = () => { els.itemImg.src = 'https://assets.donut.auction/26.4.1/items/minecraft/barrier.webp'; };
+    els.openWeb.href = `https://donut.auction/item/${item.id}`;
 
     const stackPrice = price.stack && price.stack.price;
     const unitPrice = (price.stack && price.stack.unitPrice) != null ? price.stack.unitPrice : price.value;
@@ -326,27 +343,34 @@
     const bestOrder = price.order && price.order.price;
     const change = price.change24h;
 
-    els.stackPrice.textContent = formatMoney(stackPrice);
-    els.stackUnit.textContent = `${formatMoneyFull(stackPrice)} total`;
-    els.unitPrice.textContent = formatMoney(unitPrice);
-    if (Number.isFinite(change)) {
-      const sign = change > 0 ? '+' : '';
-      els.change24h.innerHTML = `<span class="${change >= 0 ? 'good' : 'bad'}">${sign}${change.toFixed(2)}% (24h)</span>`;
+    // Main price mirrors donut.auction (stack by default, toggle to single)
+    if (viewMode === 'single') {
+      els.stackPrice.textContent = formatMoneyFull(lowest);
+      els.unitPriceInline.textContent = `por unidad (listing más barato)`;
     } else {
-      els.change24h.textContent = 'Cambio 24h: —';
+      els.stackPrice.textContent = formatMoneyFull(stackPrice);
+      els.unitPriceInline.textContent = `${formatMoneyFull(unitPrice)} each`;
     }
 
-    els.bestOrder.textContent = formatMoney(bestOrder);
+    if (Number.isFinite(change)) {
+      const sign = change > 0 ? '+' : '';
+      const arrow = change > 0 ? 'up ' : (change < 0 ? 'down ' : '');
+      els.change24h.innerHTML = `<span class="${change >= 0 ? 'good' : 'bad'}">${arrow}${sign}${change.toFixed(2)}%</span>`;
+    } else {
+      els.change24h.textContent = '—';
+    }
+
+    els.bestOrder.textContent = formatMoneyFull(bestOrder);
     els.ordersCount.textContent = `${formatNum(price.order && price.order.orders)} órdenes · ${formatNum(price.order && price.order.unitsWanted)} unidades`;
-    els.lowestListing.textContent = formatMoney(lowest);
+    els.lowestListing.textContent = formatMoneyFull(lowest);
     els.listingsCount.textContent = `${formatNum(price.single && price.single.listings)} listings al mínimo`;
 
     els.statListings.textContent = formatNum(price.listings);
-    els.statUnits.textContent = formatNum(price.unitsListed);
-    els.statSales.textContent = formatNum(price.salesPerDay);
+    els.statUnits.textContent = `${formatNum(price.unitsListed)} unidades listadas`;
+    els.statSales.textContent = `${formatNum(price.salesPerDay)} ventas/día`;
     els.statVolume.textContent = formatMoney(price.volumePerDay);
 
-    els.updatedAt.textContent = `Actualizado: ${formatDateTime(data.fetchedAt)} (mercado: ${formatDateTime(price.observedAt)})`;
+    els.updatedAt.textContent = `Actualizado: ${formatDateTime(data.fetchedAt)} · mercado: ${formatDateTime(price.observedAt)}`;
 
     renderRecommendation(price);
     checkAlerts(data);
@@ -475,36 +499,69 @@
     if (!config.alertsEnabled) return;
     const price = data.price;
     const item = data.item;
-    const name = item.displayName || item.name || 'Item';
+    const name = item.displayName || item.name || item.itemName || 'Item';
     const lowest = price.single && price.single.price;
     const bestOrder = price.order && price.order.price;
     const change = price.change24h;
+    const stackSize = price.stackSize || 64;
+    const unit = (price.stack && price.stack.unitPrice) != null ? price.stack.unitPrice : price.value;
 
     if (config.buyBelow != null && Number.isFinite(lowest) && lowest <= Number(config.buyBelow)) {
-      notifyOnce('buyBelow', 10 * 60 * 1000, `🟢 Comprar ${name}`, `Precio de lista bajo: ${formatMoneyFull(lowest)}/u (tu alerta: ≤ ${formatMoneyFull(config.buyBelow)}/u). Conviene comprar ahora.`);
+      notifyOnce(
+        'buyBelow',
+        10 * 60 * 1000,
+        `🟢 COMPRA AHORA · ${name}`,
+        `Precio de listado: ${formatMoneyFull(lowest)}/u (≤ tu objetivo ${formatMoneyFull(config.buyBelow)}/u). Compra ahora. Stack ref: ${formatMoneyFull(lowest * stackSize)}.`
+      );
     }
+
     if (config.sellAbove != null && Number.isFinite(lowest) && lowest >= Number(config.sellAbove)) {
-      notifyOnce('sellAbove', 10 * 60 * 1000, `🟡 Vender ${name}`, `Precio alto: ${formatMoneyFull(lowest)}/u (tu alerta: ≥ ${formatMoneyFull(config.sellAbove)}/u). Buen momento para vender/listar.`);
+      notifyOnce(
+        'sellAbove',
+        10 * 60 * 1000,
+        `💰 VENDE AHORA · ${name}`,
+        `Precio de listado: ${formatMoneyFull(lowest)}/u (≥ tu objetivo ${formatMoneyFull(config.sellAbove)}/u). Lista/vende ahora. Stack ref: ${formatMoneyFull(lowest * stackSize)}.`
+      );
     }
+
     if (config.orderMode === 'target' && config.orderTarget != null && Number.isFinite(bestOrder) && bestOrder <= Number(config.orderTarget)) {
-      notifyOnce('orderTarget', 10 * 60 * 1000, `📦 Poner /order ${name}`, `Best order en ${formatMoneyFull(bestOrder)}/u (≤ tu objetivo ${formatMoneyFull(config.orderTarget)}/u). Revisa y pon tu /order.`);
+      const suggested = Math.round(bestOrder + Math.max(0, Number(config.orderDelta || 0)));
+      notifyOnce(
+        'orderTarget',
+        10 * 60 * 1000,
+        `📦 PON /ORDER · ${name}`,
+        `Best order actual: ${formatMoneyFull(bestOrder)}/u (≤ ${formatMoneyFull(config.orderTarget)}/u). Pon /order en ${formatMoneyFull(suggested)}/u para quedar primero.`
+      );
     }
+
     if (config.orderMode === 'best+delta' && Number.isFinite(bestOrder)) {
       const suggested = Math.round(bestOrder + Math.max(0, Number(config.orderDelta || 0)));
       const lastSuggested = Number(localStorage.getItem('donut-last-order-suggested') || 0);
       const diff = Math.abs(bestOrder - lastSuggested);
-      const threshold = Math.max(50, Math.round(lastSuggested * 0.01));
+      const threshold = Math.max(50, Math.round((lastSuggested || bestOrder) * 0.01));
       if (!lastSuggested || diff >= threshold) {
         localStorage.setItem('donut-last-order-suggested', String(bestOrder));
         if (lastSuggested) {
-          notifyOnce('orderDelta', 15 * 60 * 1000, `📦 Ajustar /order ${name}`, `Best order cambió a ${formatMoneyFull(bestOrder)}/u. Tu /order sugerida: ${formatMoneyFull(suggested)}/u (best + ${formatMoneyFull(config.orderDelta || 0)}).`);
+          notifyOnce(
+            'orderDelta',
+            15 * 60 * 1000,
+            `📦 AJUSTA TU /ORDER · ${name}`,
+            `Best order cambió: ${formatMoneyFull(bestOrder)}/u. Pon /order en ${formatMoneyFull(suggested)}/u (best + ${formatMoneyFull(config.orderDelta || 0)}) para quedar arriba.`
+          );
         }
       }
     }
+
     if (Number.isFinite(change) && config.changeThreshold != null && Math.abs(change) >= Number(config.changeThreshold)) {
-      const dir = change > 0 ? 'subió' : 'bajó';
+      const dir = change > 0 ? 'SUBIÓ' : 'BAJÓ';
       const icon = change > 0 ? '📈' : '📉';
-      notifyOnce('change24h-' + (change > 0 ? 'up' : 'down'), 30 * 60 * 1000, `${icon} ${name} ${dir}`, `Cambio 24h: ${change.toFixed(2)}% (umbral ${config.changeThreshold}%). Precio unidad: ${formatMoneyFull((price.stack && price.stack.unitPrice) ?? price.value)}.`);
+      const action = change > 0 ? 'Buen momento para vender.' : 'Puede ser buen momento para comprar / poner order.';
+      notifyOnce(
+        'change24h-' + (change > 0 ? 'up' : 'down'),
+        30 * 60 * 1000,
+        `${icon} ${name} ${dir} ${Math.abs(change).toFixed(2)}%`,
+        `Cambio 24h: ${change.toFixed(2)}%. Precio actual: ${formatMoneyFull(Number.isFinite(unit) ? unit : lowest)}/u. ${action}`
+      );
     }
   }
 
@@ -580,6 +637,11 @@
     addLog('Configuración de alertas restablecida.');
   }
 
+  async function copyText(text, label) {
+    try { await navigator.clipboard.writeText(String(text)); toast(label + ' copiado'); }
+    catch { toast(String(text)); }
+  }
+
   function bind() {
     els.orderMode.addEventListener('change', updateOrderModeUI);
     els.btnSave.addEventListener('click', () => {
@@ -607,7 +669,7 @@
         const ok = await ensureNotifyPermission();
         if (!ok) return;
       }
-      sendNotification('Prueba Donut Tracker', 'Así se verán tus alertas de compra/venta/order.', 'test');
+      sendNotification('🧪 Prueba Donut Tracker', 'Así se verán tus alertas: precio + acción recomendada (comprar / vender / /order).', 'test');
     });
     els.btnResetAlerts.addEventListener('click', resetAlerts);
     els.btnClearLog.addEventListener('click', () => { saveLog([]); renderLog(); toast('Historial limpiado'); });
@@ -616,6 +678,16 @@
       saveConfig();
       addLog(config.alertsEnabled ? 'Alertas activadas.' : 'Alertas pausadas.');
     });
+    els.copyOrder.addEventListener('click', () => {
+      const m = (els.recOrder.textContent || '').replace(/[^0-9]/g,'');
+      if (m) copyText(m, 'Precio /order');
+    });
+    els.copySell.addEventListener('click', () => {
+      const m = (els.recSell.textContent || '').replace(/[^0-9]/g,'');
+      if (m) copyText(m, 'Precio venta');
+    });
+    if (els.modeSingle) els.modeSingle.addEventListener('click', () => setViewMode('single'));
+    if (els.modeStack) els.modeStack.addEventListener('click', () => setViewMode('stack'));
   }
 
   async function init() {

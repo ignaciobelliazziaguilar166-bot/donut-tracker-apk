@@ -3,136 +3,162 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#111827" />
+  <meta name="theme-color" content="#0d1117" />
   <title>Donut Tracker</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <div class="bg"></div>
   <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo">🍩</div>
-        <div>
-          <div class="brand-name">Donut Tracker</div>
-          <div class="brand-sub">Finanzas en vivo · DonutSMP</div>
-        </div>
+    <header class="nav">
+      <div class="nav-left">
+        <a class="brand" href="https://donut.auction" target="_blank" rel="noopener">
+          <span class="brand-icon">🍩</span>
+          <span class="brand-text">donut<span class="brand-dim">.auction</span></span>
+        </a>
+        <span class="nav-pill">Tracker</span>
       </div>
-      <div class="top-actions">
-        <button id="btnNotify" class="btn btn-secondary" title="Activar notificaciones">🔔 Notificar</button>
+      <div class="nav-right">
+        <button id="btnRefresh" class="icon-btn" title="Actualizar">↻</button>
+        <button id="btnNotify" class="btn-notify" title="Activar notificaciones">
+          <span class="bell">🔔</span><span class="btn-notify-text">Notificar</span>
+        </button>
       </div>
     </header>
 
-    <main class="content">
-      <section class="card item-card">
-        <div class="item-head">
-          <img id="itemImg" class="item-img" alt="item" src="https://assets.donut.auction/26.4.1/items/minecraft/experience_bottle.webp" />
-          <div class="item-meta">
-            <div class="eyebrow">ITEM SEGUIDO</div>
-            <h1 id="itemName" class="item-name">Cargando...</h1>
-            <div id="itemSub" class="item-sub">—</div>
+    <main class="main">
+      <section class="panel item-panel">
+        <div class="item-top">
+          <div class="item-media">
+            <img id="itemImg" class="item-img" alt="item" src="https://assets.donut.auction/26.4.1/items/minecraft/experience_bottle.webp" />
+            <div class="item-count">64</div>
           </div>
-          <div class="status-pill" id="livePill"><span class="dot"></span><span id="liveText">Conectando</span></div>
+          <div class="item-title-wrap">
+            <h1 id="itemName" class="item-name">Bottle o' Enchanting</h1>
+            <div class="item-subrow">
+              <div class="mode-toggle">
+                <button id="modeSingle" class="chip" type="button">Single</button>
+                <button id="modeStack" class="chip chip-active" type="button">Stack of 64</button>
+              </div>
+              <span id="itemSub" class="item-id">experience_bottle</span>
+            </div>
+          </div>
+          <div class="live-pill" id="livePill"><span class="dot"></span><span id="liveText">Conectando</span></div>
         </div>
 
-        <div class="price-grid">
-          <div class="price-box accent">
-            <div class="label">Precio listado (stack 64)</div>
-            <div class="value" id="stackPrice">—</div>
-            <div class="hint" id="stackUnit">—</div>
-          </div>
-          <div class="price-box">
-            <div class="label">Precio por unidad</div>
-            <div class="value" id="unitPrice">—</div>
-            <div class="hint" id="change24h">—</div>
-          </div>
-          <div class="price-box">
-            <div class="label">Mejor order (compradores)</div>
-            <div class="value" id="bestOrder">—</div>
-            <div class="hint" id="ordersCount">—</div>
-          </div>
-          <div class="price-box">
-            <div class="label">Listado más barato (unidad)</div>
-            <div class="value" id="lowestListing">—</div>
-            <div class="hint" id="listingsCount">—</div>
+        <div class="price-hero">
+          <div class="price-main">
+            <div class="price-main-value" id="stackPrice">$—</div>
+            <div class="price-main-meta">
+              <span id="unitPriceInline" class="price-each">— each</span>
+              <span id="change24h" class="price-change">—</span>
+            </div>
           </div>
         </div>
 
-        <div class="stats-row">
-          <div class="stat"><span class="stat-k">Listados</span><span class="stat-v" id="statListings">—</span></div>
-          <div class="stat"><span class="stat-k">Unidades listadas</span><span class="stat-v" id="statUnits">—</span></div>
-          <div class="stat"><span class="stat-k">Ventas/día</span><span class="stat-v" id="statSales">—</span></div>
-          <div class="stat"><span class="stat-k">Volumen/día</span><span class="stat-v" id="statVolume">—</span></div>
+        <div class="market-grid">
+          <div class="market-stat">
+            <div class="market-label">Best order</div>
+            <div class="market-value" id="bestOrder">—</div>
+            <div class="market-hint" id="ordersCount">—</div>
+          </div>
+          <div class="market-stat">
+            <div class="market-label">Listed now</div>
+            <div class="market-value" id="statListings">—</div>
+            <div class="market-hint" id="listingsCount">—</div>
+          </div>
+          <div class="market-stat">
+            <div class="market-label">Lowest listing (each)</div>
+            <div class="market-value" id="lowestListing">—</div>
+            <div class="market-hint" id="statUnits">—</div>
+          </div>
+          <div class="market-stat">
+            <div class="market-label">Volume / day</div>
+            <div class="market-value" id="statVolume">—</div>
+            <div class="market-hint" id="statSales">—</div>
+          </div>
         </div>
 
         <div class="updated-row">
-          <span id="updatedAt">Actualizado: —</span>
+          <span id="updatedAt">Updated just now</span>
           <span id="nextRefresh" class="muted"></span>
         </div>
       </section>
 
-      <section class="card signal-card">
-        <div class="section-head">
+      <section class="panel signal-panel">
+        <div class="panel-head">
           <div>
             <div class="eyebrow">SEÑAL EN VIVO</div>
-            <h2>Qué hacer ahora</h2>
+            <h2 class="panel-title">Qué hacer ahora</h2>
           </div>
           <div id="signalBadge" class="signal-badge neutral">ESPERANDO DATOS</div>
         </div>
         <div id="signalSummary" class="signal-summary">Cargando datos del mercado...</div>
-        <div class="signal-grid">
-          <div class="signal-box">
-            <div class="signal-label">Poner /order en</div>
-            <div class="signal-value" id="recOrder">—</div>
-            <div class="signal-hint" id="recOrderHint">—</div>
+
+        <div class="action-cards">
+          <div class="action-card action-buy">
+            <div class="action-top">
+              <span class="action-icon">📦</span>
+              <span class="action-label">Poner /order en</span>
+            </div>
+            <div class="action-price" id="recOrder">—</div>
+            <div class="action-sub" id="recOrderHint">—</div>
+            <button class="action-copy" id="copyOrder" type="button">Copiar precio</button>
           </div>
-          <div class="signal-box">
-            <div class="signal-label">Comprar listado si baja de</div>
-            <div class="signal-value" id="recBuy">—</div>
-            <div class="signal-hint" id="recBuyHint">—</div>
+          <div class="action-card action-snipe">
+            <div class="action-top">
+              <span class="action-icon">🟢</span>
+              <span class="action-label">Comprar listado si baja de</span>
+            </div>
+            <div class="action-price" id="recBuy">—</div>
+            <div class="action-sub" id="recBuyHint">—</div>
           </div>
-          <div class="signal-box">
-            <div class="signal-label">Vender / listar en</div>
-            <div class="signal-value" id="recSell">—</div>
-            <div class="signal-hint" id="recSellHint">—</div>
+          <div class="action-card action-sell">
+            <div class="action-top">
+              <span class="action-icon">💰</span>
+              <span class="action-label">Vender / listar en</span>
+            </div>
+            <div class="action-price" id="recSell">—</div>
+            <div class="action-sub" id="recSellHint">—</div>
+            <button class="action-copy" id="copySell" type="button">Copiar precio</button>
           </div>
         </div>
-        <p class="disclaimer">Recomendación automática basada en spread actual (best order vs. lowest listing). Úsala como guía, no como garantía.</p>
       </section>
 
-      <section class="card alerts-card">
-        <div class="section-head">
+      <section class="panel alerts-panel">
+        <div class="panel-head">
           <div>
-            <div class="eyebrow">ALERTAS</div>
-            <h2>Notificaciones a tu celular</h2>
+            <div class="eyebrow">NOTIFICACIONES</div>
+            <h2 class="panel-title">Alertas buenas (celular)</h2>
           </div>
           <label class="switch-wrap">
             <input type="checkbox" id="alertsEnabled" checked />
             <span class="switch"></span>
           </label>
         </div>
-        <p class="muted small mb12">Te avisará cuando convenga comprar, vender o ajustar tu /order. La app también revisa en segundo plano cada ~15 min (Android).</p>
+        <p class="muted small mb12">Te avisa con el precio exacto y qué hacer. Funciona con la app abierta y también en segundo plano (cada ~15 min).</p>
 
         <div class="form-grid">
           <label class="field">
-            <span>🔔 Avisar para COMPRAR si precio de lista (por unidad) ≤</span>
+            <span>🟢 Avisarme para COMPRAR si el listing baja a</span>
             <div class="input-row">
               <input type="number" id="buyBelow" min="0" step="1" placeholder="Ej: 6500" />
               <span class="unit">$/u</span>
             </div>
-            <span class="field-hint">Te avisa cuando conviene comprar barato.</span>
+            <span class="field-hint">Notificación: “Compra ahora a $X/u”.</span>
           </label>
 
           <label class="field">
-            <span>📦 Avisar para PONER /order (orden de compra)</span>
+            <span>📦 Avisarme para poner /ORDER</span>
             <div class="input-row">
               <select id="orderMode">
-                <option value="best+delta">Cuando best order cambie (recomendar best+delta)</option>
+                <option value="best+delta">Cuando cambie la best order (sugerir best + delta)</option>
                 <option value="target">Cuando best order sea ≤ mi objetivo</option>
                 <option value="off">Desactivado</option>
               </select>
             </div>
             <div class="input-row mt8" id="orderDeltaRow">
-              <span class="prefix">Mi order = best order +</span>
+              <span class="prefix">Mi /order = best +</span>
               <input type="number" id="orderDelta" min="0" step="1" value="100" />
               <span class="unit">$/u</span>
             </div>
@@ -141,25 +167,25 @@
               <input type="number" id="orderTarget" min="0" step="1" placeholder="Ej: 6000" />
               <span class="unit">$/u</span>
             </div>
-            <span class="field-hint" id="orderHint">Te dirá a qué precio poner tu /order.</span>
+            <span class="field-hint" id="orderHint">Notificación con el precio exacto para poner /order.</span>
           </label>
 
           <label class="field">
-            <span>💰 Avisar para VENDER si precio (por unidad) ≥</span>
+            <span>💰 Avisarme para VENDER si sube a</span>
             <div class="input-row">
               <input type="number" id="sellAbove" min="0" step="1" placeholder="Ej: 7500" />
               <span class="unit">$/u</span>
             </div>
-            <span class="field-hint">Te avisa cuando conviene vender caro.</span>
+            <span class="field-hint">Notificación: “Vende/lista ahora a $X/u”.</span>
           </label>
 
           <label class="field">
-            <span>📉 Avisar caída/subida fuerte (%)</span>
+            <span>📉 Avisarme por cambio fuerte</span>
             <div class="input-row">
               <input type="number" id="changeThreshold" min="0" step="0.1" value="3" />
               <span class="unit">%</span>
             </div>
-            <span class="field-hint">Notifica si el cambio 24h supera este porcentaje.</span>
+            <span class="field-hint">Subida o bajada fuerte en 24h.</span>
           </label>
         </div>
 
@@ -171,20 +197,19 @@
         <div id="saveMsg" class="save-msg" aria-live="polite"></div>
       </section>
 
-      <section class="card config-card">
-        <div class="section-head">
+      <section class="panel config-panel">
+        <div class="panel-head">
           <div>
             <div class="eyebrow">CONFIGURACIÓN</div>
-            <h2>Item y actualización</h2>
+            <h2 class="panel-title">Item y actualización</h2>
           </div>
         </div>
         <div class="form-grid">
           <label class="field">
-            <span>ID o URL del item (donut.auction)</span>
+            <span>Link o ID del item (donut.auction)</span>
             <div class="input-row">
-              <input type="text" id="itemIdInput" placeholder="dcfb3245-d126-43df-b62d-6fb7df8515f5 o URL completa" />
+              <input type="text" id="itemIdInput" placeholder="https://donut.auction/item/..." />
             </div>
-            <span class="field-hint">Pega el link del item o solo su ID.</span>
           </label>
           <label class="field">
             <span>Actualizar cada</span>
@@ -192,21 +217,19 @@
               <input type="number" id="refreshSec" min="10" step="5" value="30" />
               <span class="unit">seg</span>
             </div>
-            <span class="field-hint">Mínimo 10 segundos.</span>
           </label>
         </div>
         <div class="actions-row">
           <button id="btnApply" class="btn btn-primary">Aplicar</button>
-          <button id="btnRefresh" class="btn btn-secondary">Actualizar ahora</button>
+          <a id="openWeb" class="btn btn-ghost" href="https://donut.auction/item/dcfb3245-d126-43df-b62d-6fb7df8515f5" target="_blank" rel="noopener">Abrir en donut.auction</a>
         </div>
-        <p class="muted small mt8">Tip: deja la app instalada y con notificaciones permitidas. Revisará precios en segundo plano cada ~15 min.</p>
       </section>
 
-      <section class="card log-card">
-        <div class="section-head">
+      <section class="panel log-panel">
+        <div class="panel-head">
           <div>
             <div class="eyebrow">HISTORIAL</div>
-            <h2>Eventos y alertas</h2>
+            <h2 class="panel-title">Eventos y alertas</h2>
           </div>
           <button id="btnClearLog" class="btn btn-ghost small">Limpiar</button>
         </div>
@@ -215,11 +238,10 @@
     </main>
 
     <footer class="footer">
-      <span>Datos de <a href="https://donut.auction" target="_blank" rel="noopener">donut.auction</a></span>
+      <span>Datos en vivo de <a href="https://donut.auction" target="_blank" rel="noopener">donut.auction</a></span>
       <span class="muted">No afiliado con Mojang/Microsoft/DonutSMP.</span>
     </footer>
   </div>
-
   <div id="toast" class="toast" aria-live="polite"></div>
   <script src="./app.js"></script>
 </body>

@@ -48,28 +48,62 @@ class PriceCheckWorker(appContext: Context, params: WorkerParameters) : Coroutin
         val orderDelta = cfg.optDouble("orderDelta", 100.0)
         val orderTarget = cfg.optDouble("orderTarget", Double.NaN)
 
+        val stackSize = price.optInt("stackSize", 64)
+
         if (buyBelow.isFinite() && lowest.isFinite() && lowest <= buyBelow) {
-            notifyOnce(prefs, "buyBelow", 10 * 60 * 1000, "🟢 Comprar $name", "Precio de lista bajo: ${fmt(lowest)}/u (tu alerta: ≤ ${fmt(buyBelow)}/u). Conviene comprar.")
+            notifyOnce(
+                prefs,
+                "buyBelow",
+                10 * 60 * 1000,
+                "🟢 COMPRA AHORA · $name",
+                "Listing en ${fmt(lowest)}/u (≤ tu objetivo ${fmt(buyBelow)}/u). Compra ahora. Stack ref: ${fmt(lowest * stackSize)}."
+            )
         }
         if (sellAbove.isFinite() && lowest.isFinite() && lowest >= sellAbove) {
-            notifyOnce(prefs, "sellAbove", 10 * 60 * 1000, "🟡 Vender $name", "Precio alto: ${fmt(lowest)}/u (tu alerta: ≥ ${fmt(sellAbove)}/u). Buen momento para vender.")
+            notifyOnce(
+                prefs,
+                "sellAbove",
+                10 * 60 * 1000,
+                "💰 VENDE AHORA · $name",
+                "Listing en ${fmt(lowest)}/u (≥ tu objetivo ${fmt(sellAbove)}/u). Lista/vende ahora. Stack ref: ${fmt(lowest * stackSize)}."
+            )
         }
         if (orderMode == "target" && orderTarget.isFinite() && bestOrder.isFinite() && bestOrder <= orderTarget) {
-            notifyOnce(prefs, "orderTarget", 10 * 60 * 1000, "📦 Poner /order $name", "Best order en ${fmt(bestOrder)}/u (≤ ${fmt(orderTarget)}/u). Pon tu /order.")
+            val suggested = round(bestOrder + max(0.0, orderDelta)).toLong()
+            notifyOnce(
+                prefs,
+                "orderTarget",
+                10 * 60 * 1000,
+                "📦 PON /ORDER · $name",
+                "Best order: ${fmt(bestOrder)}/u (≤ ${fmt(orderTarget)}/u). Pon /order en ${fmt(suggested.toDouble())}/u para quedar primero."
+            )
         }
         if (orderMode == "best+delta" && bestOrder.isFinite()) {
             val suggested = round(bestOrder + max(0.0, orderDelta)).toLong()
             val last = prefs.getLong("last_best_order", -1L)
-            val threshold = max(50.0, if (last > 0) last * 0.01 else 0.0)
+            val threshold = max(50.0, if (last > 0) last * 0.01 else bestOrder * 0.01)
             if (last > 0 && abs(bestOrder - last) >= threshold) {
-                notifyOnce(prefs, "orderDelta", 15 * 60 * 1000, "📦 Ajustar /order $name", "Best order cambió a ${fmt(bestOrder)}/u. Tu /order sugerida: ${fmt(suggested.toDouble())}/u.")
+                notifyOnce(
+                    prefs,
+                    "orderDelta",
+                    15 * 60 * 1000,
+                    "📦 AJUSTA TU /ORDER · $name",
+                    "Best order cambió: ${fmt(bestOrder)}/u. Pon /order en ${fmt(suggested.toDouble())}/u (best + ${fmt(orderDelta)}) para quedar arriba."
+                )
             }
             prefs.edit().putLong("last_best_order", bestOrder.toLong()).apply()
         }
         if (change.isFinite() && abs(change) >= changeThreshold) {
-            val dir = if (change > 0) "subió" else "bajó"
+            val dir = if (change > 0) "SUBIÓ" else "BAJÓ"
             val icon = if (change > 0) "📈" else "📉"
-            notifyOnce(prefs, "change_${if (change>0) "up" else "down"}", 30 * 60 * 1000, "$icon $name $dir", "Cambio 24h: ${"%.2f".format(change)}%. Precio unidad: ${fmt(if (unit.isFinite()) unit else lowest)}.")
+            val action = if (change > 0) "Buen momento para vender." else "Puede ser buen momento para comprar / poner /order."
+            notifyOnce(
+                prefs,
+                "change_${if (change>0) "up" else "down"}",
+                30 * 60 * 1000,
+                "$icon $name $dir ${"%.2f".format(abs(change))}%",
+                "Cambio 24h: ${"%.2f".format(change)}%. Precio actual: ${fmt(if (unit.isFinite()) unit else lowest)}/u. $action"
+            )
         }
 
         // Save last snapshot for UI
